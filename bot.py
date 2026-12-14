@@ -1,3 +1,4 @@
+from queue_order import arrange_queue
 from queue_utils import to_int_or_none, to_str, parse_positions_list, human_delta, get_days_phrase
 from storage import fetch_bin_record, update_bin_record, load_groups, load_topics, save_topics
 from web import run_flask
@@ -522,7 +523,7 @@ def build_result_entries(users, positions, admin_position, group_id):
     if positions:
         entries = apply_positions(users, positions, group_id)
         return entries, True
-    result = apply_admin_position(users, admin_position)
+    result = arrange_queue(users, ADMIN_ID, admin_position)
     return result, False
 
 def publish_voting_by_id(group_id, thread_id, schedule_id, voting_id):
@@ -554,17 +555,6 @@ def publish_voting_by_id(group_id, thread_id, schedule_id, voting_id):
 
     if voting_id in active_votings: del active_votings[voting_id]
     save_state()
-
-def apply_admin_position(users, admin_position):
-    users_copy = list(users)
-    if admin_position is not None and ADMIN_ID in users_copy:
-        others = [u for u in users_copy if u != ADMIN_ID]
-        random.shuffle(others)
-        if admin_position <= 1: return [ADMIN_ID] + others
-        elif admin_position > len(others) + 1: return others + [ADMIN_ID]
-        else: return others[:admin_position-1] + [ADMIN_ID] + others[admin_position-1:]
-    random.shuffle(users_copy)
-    return users_copy
 
 # ---------- ГЛОБАЛЬНЫЕ СОСТОЯНИЯ ----------
 waiting_for_group = False
